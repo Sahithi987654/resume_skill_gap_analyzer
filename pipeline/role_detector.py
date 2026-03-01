@@ -1,37 +1,39 @@
-import re
 import json
+import re
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-LEARNED_PATH = BASE_DIR / "data" / "learned_roles.json"
-SKILLS_PATH = BASE_DIR / "data" / "skills.json"
+class RoleDetector:
+    def __init__(self, skills_path: Path):
+        with open(skills_path, encoding="utf-8") as f:
+            config = json.load(f)
+        self.role_keywords = config.get("role_keywords", {})
+        self.role_aliases = config.get("role_aliases", {})
 
-def normalize(text):
-    text = text.lower()
-    text = re.sub(r'[^a-z0-9 ]', ' ', text)
-    return text
+    def detect(self, jd_text: str) -> str:
+        text = jd_text.lower()
+        text = re.sub(r'\s+', ' ', text)
+        
+        scores = {role: 0 for role in self.role_keywords.keys()}
 
-def detect_role(jd_text):
-    text = normalize(jd_text)
+        header_text = text[:200]
+        for role in scores.keys():
+            spaced_role = role.replace("engineer", " engineer").replace("developer", " developer")
+            if spaced_role in header_text or role in header_text:
+                scores[role] += 5  
 
-    if LEARNED_PATH.exists():
-        with open(LEARNED_PATH, "r", encoding="utf-8") as f:
-            learned = json.load(f)
+        for role, keywords in self.role_keywords.items():
+            for kw in keywords:
+                pattern = rf'(?:^|\W){re.escape(kw.lower())}(?:$|\W)'
+                matches = re.findall(pattern, text)
+                if matches:
+                    scores[role] += min(len(matches), 3) 
 
-        for role in learned:
-            if role in text:
-                return role
+        if not scores or max(scores.values()) == 0:
+            return "UNKNOWN"
 
-    with open(SKILLS_PATH, encoding="utf-8") as f:
-        config = json.load(f)
-
-    matches = {}
-    for role, keywords in config["role_keywords"].items():
-        matches[role] = sum(1 for k in keywords if k in text)
-
-    best_role = max(matches, key=matches.get)
-
-    if matches[best_role] < 2:
-        return None
-
-    return best_role
+        best_role = max(scores, key=scores.get)
+        
+        if scores[best_role] < 2:
+            return None
+            
+        return best_role

@@ -780,5 +780,11 @@
       "evaluate",
       "with"
     ]
-  }
+  },
+  "taxonomy": {
+  "machinelearning": ["supervisedlearning", "unsupervisedlearning", "regression", "classification", "random forest", "xgboost"],
+  "deeplearning": ["cnn", "rnn", "transformers", "pytorch", "tensorflow", "neural networks"],
+  "frontend": ["html", "css", "javascript", "react", "vue", "typescript"],
+  "cloud": ["aws", "azure", "gcp", "docker", "kubernetes"]
+}
 }

@@ -2,74 +2,70 @@ import json
 import re
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-LEARNED_PATH = BASE_DIR / "data" / "learned_roles.json"
+class RoleBuilder:
+    def __init__(self, skills_path: Path, learned_path: Path):
+        self.skills_path = skills_path
+        self.learned_path = learned_path
+        self.junk_phrases = {
+            "equal opportunity", "years experience", "excellent communication",
+            "team player", "hidden opportunities", "competitive salary",
+            "daily basis", "ideal candidate", "creative mind", "ask questions",
+            "working", "relocate", "commute", "looking", "flexible", "benefits"
+        }
 
+    def _get_existing_skill_pool(self, config):
+        """Extracts every known skill from existing roles to use as a 'known skill' dictionary."""
+        pool = set()
+        for role_data in config.get("skills_dictionary", {}).values():
+            for tier in ["core", "preferred", "tools"]:
+                pool.update([s.lower() for s in role_data.get(tier, [])])
+        return pool
 
-def normalize(text):
-    text = text.lower()
-    text = re.sub(r'[^a-z0-9 ]', ' ', text)
-    return text
-STOPWORDS = {
-    "with","and","the","for","from","that","this","will","have","has","are","was",
-    "were","but","not","you","your","our","their","they","them","such","able",
-    "seeking","looking","responsible","knowledgeable","dedicated","strong","excellent",
-    "good","high","new","all","any","other","more","less","very","use","using",
-    "experience","skills","work","working","team","role","job","position"
-}
+    def _smart_extract(self, text, known_skills):
+        """
+        Extracts phrases, prioritizing matches with known skills 
+        and filtering out non-technical noise.
+        """
+        text = text.lower()
+        pattern = r'\b[a-z0-9+#.]+\b'
+        words = re.findall(pattern, text)
+        
+        candidates = [w for w in words if w not in self.junk_phrases and len(w) > 1]
+        
+        discovered_known = [w for w in candidates if w in known_skills]
+        potential_new = [w for w in candidates if w not in known_skills]
+        return list(dict.fromkeys(discovered_known + potential_new))
 
-def extract_candidate_skills(jd_text):
-    text = normalize(jd_text)
+    def build_new_role(self, role_name, jd_text):
+        with open(self.skills_path, "r", encoding="utf-8") as f:
+            config = json.load(f)
 
-    phrases = re.findall(r'\b[a-z]{3,}(?:\s[a-z]{3,}){0,2}\b', text)
+        known_skills = self._get_existing_skill_pool(config)
+        all_candidates = self._smart_extract(jd_text, known_skills)
+        new_definition = {
+            "core": all_candidates[:8],
+            "preferred": all_candidates[8:12],
+            "tools": all_candidates[12:20]
+        }
 
-    clean = []
-    for p in phrases:
-        words = p.split()
-        if any(w in STOPWORDS for w in words):
-            continue
-        if len(words) == 1 and len(words[0]) < 5:
-            continue
-        clean.append(p)
+        config.setdefault("skills_dictionary", {})[role_name] = new_definition
+        config.setdefault("role_keywords", {})[role_name] = all_candidates[:6]
 
-    unique = list(dict.fromkeys(clean))
-    return unique[:20]
+        with open(self.skills_path, "w", encoding="utf-8") as f:
+            json.dump(config, f, indent=2)
 
+        self._save_to_learned(role_name, new_definition)
+        return new_definition
 
-
-def build_new_role(role_name, jd_text, skills_file="data/skills.json"):
-    with open(skills_file, encoding="utf-8") as f:
-        config = json.load(f)
-
-    extracted = extract_candidate_skills(jd_text)
-
-    new_role_definition = {
-        "core": extracted[:8],
-        "preferred": extracted[8:14],
-        "tools": extracted[14:20]
-    }
-
-    config["skills_dictionary"][role_name] = new_role_definition
-    config["role_keywords"][role_name] = extracted[:6]
-
-    with open(skills_file, "w", encoding="utf-8") as f:
-        json.dump(config, f, indent=2)
-
-    save_learned_role(role_name, config["skills_dictionary"][role_name])
-
-    return extracted
-
-
-def save_learned_role(role_name, role_data):
-    LEARNED_PATH.parent.mkdir(exist_ok=True)
-
-    if LEARNED_PATH.exists():
-        with open(LEARNED_PATH, "r", encoding="utf-8") as f:
-            learned = json.load(f)
-    else:
+    def _save_to_learned(self, role_name, data):
         learned = {}
-
-    learned[role_name] = role_data
-
-    with open(LEARNED_PATH, "w", encoding="utf-8") as f:
-        json.dump(learned, f, indent=4)
+        if self.learned_path.exists():
+            with open(self.learned_path, "r", encoding="utf-8") as f:
+                try:
+                    learned = json.load(f)
+                except:
+                    learned = {}
+        
+        learned[role_name] = data
+        with open(self.learned_path, "w", encoding="utf-8") as f:
+            json.dump(learned, f, indent=4)

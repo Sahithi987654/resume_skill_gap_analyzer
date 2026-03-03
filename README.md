@@ -5,6 +5,10 @@
 [![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-FF4B4B.svg)](https://streamlit.io/)
 [![NLP](https://img.shields.io/badge/NLP-SBERT-green.svg)](https://www.sbert.net/)
 
+## 📺 Live Demo
+![demo](https://github.com/user-attachments/assets/b231d716-ffae-43d1-8f22-b66bd2f65ecf)
+
+
 ## 📖 Overview
 Standard Applicant Tracking Systems (ATS) often fail because they rely on exact keyword matching. This project implements a **Hybrid Intelligence Engine** that combines deterministic heuristic matching with **Semantic NLP** to understand the "meaning" behind a resume.
 

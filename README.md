@@ -2,7 +2,7 @@
 
 An evidence-backed resume skill gap analyzer built on a hybrid **deterministic Python + semantic AI** architecture. It compares any PDF, DOCX, or TXT resume against a job description or target role and outputs a transparent 0–100 weighted match score, verbatim evidence quotes, and priority-ranked skill gaps.
 
-> **Live MCP Agent Skill:** Available free on [Agensi.io](https://agensi.io) *(replace with your direct listing URL)* for Claude, Cursor, and other MCP-compatible agents.
+> **Live MCP Agent Skill:** Available free on [Agensi.io] (https://www.agensi.io/skills/resume-gap-auditor) for Claude, Cursor, and other MCP-compatible agents.
 
 ---
 

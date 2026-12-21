@@ -1,76 +1,114 @@
-# 🎯 AI Career Intelligence System
-### *Bridging the Semantic Gap between Talent and Opportunity*
+# Resume Gap Auditor
 
-[![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Frontend-Streamlit-FF4B4B.svg)](https://streamlit.io/)
-[![NLP](https://img.shields.io/badge/NLP-SBERT-green.svg)](https://www.sbert.net/)
+An evidence-backed resume skill gap analyzer built on a hybrid **deterministic Python + semantic AI** architecture. It compares any PDF, DOCX, or TXT resume against a job description or target role and outputs a transparent 0–100 weighted match score, verbatim evidence quotes, and priority-ranked skill gaps.
 
-## 📺 Live Demo
-![demo](https://github.com/user-attachments/assets/b231d716-ffae-43d1-8f22-b66bd2f65ecf)
-
-
-## 📖 Overview
-Standard Applicant Tracking Systems (ATS) often fail because they rely on exact keyword matching. This project implements a **Hybrid Intelligence Engine** that combines deterministic heuristic matching with **Semantic NLP** to understand the "meaning" behind a resume.
-
-It doesn't just look for words; it understands that a candidate who knows **XGBoost** and **Random Forest** is an expert in **Supervised Learning**, even if they didn't explicitly write that phrase.
-
-
+> **Live MCP Agent Skill:** Available free on [Agensi.io](https://agensi.io) *(replace with your direct listing URL)* for Claude, Cursor, and other MCP-compatible agents.
 
 ---
 
-## 🚀 Key Features
+## Why Hybrid?
 
-* **Hybrid Scoring Algorithm:** Uses a weighted formula (60% Keyword / 40% Semantic) to provide a realistic match score.
-* **Hierarchical Skill Inference:** Maps granular tools to high-level competencies using a custom taxonomy (e.g., PyTorch → Deep Learning).
-* **Semantic Vector Alignment:** Utilizes **SBERT (Sentence-Transformers)** to calculate the cosine similarity between a Resume and a Job Description.
-* **Contextual Boosting:** Identifies action verbs (e.g., "Developed", "Led") to provide a 1.2x multiplier for skills used in professional projects.
-* **Automated Role Builder:** Dynamically learns and structures new job roles from raw text input.
+Pure LLM resume reviewers invent arbitrary percentages and blur the line between required and optional skills. Resume Gap Auditor separates what code does best from what AI does best:
 
----
-
-## 🧠 Tech Stack
-
-| Component | Technology |
-| :--- | :--- |
-| **Backend** | Python 3.9+ |
-| **NLP Model** | `all-MiniLM-L6-v2` (Sentence-Transformers) |
-| **Vector Math** | PyTorch & Cosine Similarity Metrics |
-| **Data Extraction** | PyMuPDF & Advanced Regex Sanitization |
-| **UI/UX** | Streamlit |
-
-
+1. **Privacy-First Extraction:** Parses PDF, DOCX, and TXT resumes locally and redacts emails, phone numbers, and URLs before analysis.
+2. **Deterministic ESCO Taxonomy Matching:** Uses a fast word-trie matcher backed by the European Commission ESCO taxonomy with alias resolution, implied-skill edges (e.g., `PostgreSQL → SQL`), section-aware JD parsing, and `"OR"`-clause handling (so matching `PyTorch` in *"PyTorch or TensorFlow"* is not penalized).
+3. **Evidence-Backed Semantic Review:** Evaluates conceptual responsibilities and unlisted tools against verbatim resume quotes—via local ONNX embeddings (`fastembed`) in standalone mode, or via the host LLM in Agensi MCP agent mode.
+4. **Weighted Gap Scoring:** Scores **Mandatory (2.0×)**, **Standard (1.0×)**, and **Preferred (0.75×)** requirements separately, with guardrails preventing full credit when explicit hard skills are missing.
 
 ---
 
-## 🛠️ System Architecture
+## Project Structure
 
-1.  **Ingestion:** Extracts raw text from PDF, cleaning "exploded" characters and encoding artifacts.
-2.  **Deterministic Pass:** Scans for hard-skill keywords and applies the Taxonomy Inference logic.
-3.  **Semantic Pass:** Generates a 384-dimensional vector embedding for both the Resume and JD to find conceptual alignment.
-4.  **Reporting:** Generates a "Gap Analysis" showing exactly which core skills are missing and which were inferred by the AI.
+```text
+.
+├── cli.py                          # Standalone CLI entrypoint (analyze, prepare, score)
+├── pipeline/
+│   ├── full_resume_extractor.py    # PDF/DOCX/TXT extraction + PII redaction
+│   ├── text_cleaner.py             # Symbol-preserving normalization (C++, C#, .NET, CI/CD)
+│   ├── jd_extractor.py             # Section-aware JD requirement parser
+│   ├── taxonomy.py                 # Fast trie-based ESCO skill & fuzzy role matcher
+│   ├── semantic_matcher.py         # Lazy ONNX semantic matcher (fastembed)
+│   └── skill_engine.py             # Hybrid orchestration & weighted scoring
+├── data/
+│   ├── skills.json                 # Generated ESCO + custom override skill dictionary
+│   ├── roles.json                  # Generated ESCO occupation-to-skill mappings
+│   └── custom_overrides.json       # Modern tech aliases & disambiguation rules
+├── scripts/
+│   ├── build_esco_taxonomy.py      # Converts official ESCO CSVs into data/*.json
+│   └── build_agensi_package.py     # Builds compact, zlib-compressed Agensi MCP skill ZIP
+├── tests/
+│   └── test_skill_engine.py        # Unit tests
+├── requirements.txt                # Core dependencies (~15 MB)
+└── requirements-local.txt          # Optional local ONNX semantic dependencies
+```
 
 ---
 
-## 📈 Performance & Accuracy
-Unlike basic keyword counters that might rate a strong candidate at 30% due to synonym mismatch, this system identifies semantic proximity, typically increasing matching accuracy by **~35% for non-standardized resumes.**
+## Installation
+
+**Python 3.9+** required.
+
+```bash
+# Core install (exact taxonomy + agent/two-step mode)
+pip install -r requirements.txt
+
+# Optional: enable standalone local semantic matching (ONNX, no PyTorch)
+pip install -r requirements-local.txt
+```
 
 ---
 
-## 💻 Installation
+## CLI Usage
 
-1. Clone the repository:
-   ```bash
-   git clone [https://github.com/Sahithi987654/resume-skill-gap-analyzer.git](https://github.com/Sahithi987654/resume-skill-gap-analyzer.git)
-   cd resume-skill-gap-analyzer
+### 1. One-shot analysis with local ONNX semantic matching
+```bash
+python cli.py analyze --resume path/to/resume.pdf --jd-file path/to/jd.txt --mode local
+```
 
-2. Install Dependencies:
-   ```bash
-   pip install -r requirements.txt
+### 2. Fast zero-ML taxonomy analysis against a target role
+```bash
+python cli.py analyze --resume path/to/resume.pdf --role "Machine Learning Engineer" --mode exact
+```
 
-3. Run the application:
-    ```bash
-    streamlit run ui.py
+### 3. Two-step pipeline (for external LLMs or MCP agents)
+```bash
+# Stage 1: Extract resume & run deterministic matching
+python cli.py prepare --resume path/to/resume.pdf --jd-file path/to/jd.txt --out prepared.json
 
-## 🤝 Contributing
+# Stage 2: Score deterministic matches + external semantic_matches.json
+python cli.py score --prepared prepared.json --semantic semantic.json --out report.json
+```
 
-    Contributions are welcome! If you'd like to improve the skill taxonomy or add LLM-based resume rewriting suggestions, feel free to fork and submit a PR.
+All commands emit strict JSON to `stdout` and errors to `stderr`. Pass `--no-redact` to disable automatic PII scrubbing.
+
+---
+
+## Rebuilding the ESCO Taxonomy & Agensi Package
+
+If you update `data/custom_overrides.json` or download a newer [ESCO CSV dataset](https://esco.ec.europa.eu/en/use-esco/download) (`skills_en.csv`, `occupations_en.csv`, `occupationSkillRelations_en.csv` inside `esco_raw/`):
+
+```bash
+# 1. Regenerate data/skills.json and data/roles.json
+python scripts/build_esco_taxonomy.py --esco-dir ./esco_raw --out-dir ./data
+
+# 2. Build the compact Agensi MCP upload ZIP (zlib-compressed embedded taxonomy)
+python scripts/build_agensi_package.py \
+  --agensi-dir ../agensi_resume \
+  --data-dir ./data \
+  --out ./dist/resume_skill_gap_analyzer_agensi.zip
+```
+
+---
+
+## Running Tests
+
+```bash
+python -m pytest -v
+```
+
+---
+
+## Limitations
+
+* Works on text-based PDF, DOCX, and TXT files (scanned image-only PDFs are detected and rejected rather than returning empty scores).
+* Measures explicit and conceptual skill evidence coverage rather than years of seniority or hiring probability.
